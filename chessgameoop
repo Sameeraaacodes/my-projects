@@ -1,0 +1,907 @@
+header file 
+#pragma once
+#include<iostream>
+#include<string>
+
+using namespace std;
+
+class board;
+
+class piece
+{
+protected:
+    string color;
+    int rows;
+    int cols;
+
+public:
+    piece(string color, int rows, int cols);
+
+    string getcolor();
+
+    int getrow();
+
+    int getcol();
+
+    virtual string getsymbol();
+
+    void setposition(int newrow, int newcol);
+
+    virtual bool isvalid(int newrow, int newcol, board* board);
+};
+
+class pawn : public piece
+{
+public:
+    pawn(string color, int rows, int cols);
+
+    bool isvalid(int newrow, int newcol, board* board);
+
+    string getsymbol();
+};
+
+class rook : public piece
+{
+public:
+    rook(string color, int rows, int cols);
+
+    bool isvalid(int newrow, int newcol, board* board);
+
+    string getsymbol();
+};
+
+class bishop : public piece
+{
+public:
+    bishop(string color, int rows, int cols);
+
+    bool isvalid(int newrow, int newcol, board* board);
+
+    string getsymbol();
+};
+
+class knight : public piece
+{
+public:
+    knight(string color, int rows, int cols);
+
+    bool isvalid(int newrow, int newcol, board* board);
+
+    string getsymbol();
+};
+
+class queen : public piece
+{
+public:
+    queen(string color, int rows, int cols);
+
+    bool isvalid(int newrow, int newcol, board* board);
+
+    string getsymbol();
+};
+
+class king : public piece
+{
+public:
+    king(string color, int rows, int cols);
+
+    bool isvalid(int newrow, int newcol, board* board);
+
+    string getsymbol();
+};
+
+class board
+{
+private:
+    int selected_row;
+
+    int selected_column;
+
+    bool piece_selected;
+
+protected:
+    piece* chessboard[8][8];
+
+public:
+    bool whiteturn;
+
+    board();
+
+    void initializeboard();
+
+    void drawboard();
+
+    void handlemouseclick();
+
+    bool ischeck(string color);
+
+    bool isCheckMate(string color);
+
+    bool wouldCauseCheck(int oldRow,
+        int oldCol,
+        int newRow,
+        int newCol);
+
+    bool isPathClear(int startRow,
+        int startCol,
+        int endRow,
+        int endCol);
+
+    piece* getPiece(int i, int j);
+};
+
+class game
+{
+private:
+    board b;
+
+    string currentTurn;
+
+    bool gameOver;
+
+    string winner;
+
+public:
+    game();
+
+    void startGame();
+
+    void switchTurn();
+};
+implementation:
+#include "chess.h"
+#include <iostream>
+#include <string>
+#include <cmath>
+#include "raylib.h"
+#include<exception>
+
+using namespace std;
+
+piece::piece(string color, int rows, int cols)
+{
+    this->color = color;
+    this->rows = rows;
+    this->cols = cols;
+}
+string piece::getcolor()
+{
+    return color;
+}
+int piece::getrow()
+{
+    return rows;
+}
+int piece::getcol()
+{
+    return cols;
+}
+void piece::setposition(int newrow, int newcol)
+{
+    rows = newrow;
+    cols = newcol;
+}
+string piece::getsymbol()
+{
+    return "piece";
+}
+bool piece::isvalid(int newrow, int newcol, board* board)
+{
+    if (newrow < 0 || newrow > 7 || newcol < 0 || newcol > 7)
+    {
+        throw out_of_range("Invalid move: position outside board");
+    }
+    return true;
+}
+pawn::pawn(string color, int rows, int cols)
+    : piece(color, rows, cols)
+{
+}
+
+bool pawn::isvalid(int newrow, int newcol, board* board)
+{
+    if (newrow < 0 || newrow > 7 || newcol < 0 || newcol > 7)
+    {
+        throw out_of_range("Pawn move outside board");
+    }
+
+    int row_change = newrow - rows;
+    int column_change = newcol - cols;
+
+    if (color == "white")
+    {
+        if (column_change == 0 &&
+            row_change == -1 &&
+            board->getPiece(newrow, newcol) == NULL)
+        {
+            return true;
+        }
+
+        if (rows == 6 &&
+            column_change == 0 &&
+            row_change == -2 &&
+            board->getPiece(5, cols) == NULL &&
+            board->getPiece(4, cols) == NULL)
+        {
+            return true;
+        }
+
+        if (abs(column_change) == 1 &&
+            row_change == -1 &&
+            board->getPiece(newrow, newcol) != NULL &&
+            board->getPiece(newrow, newcol)->getcolor() != color)
+        {
+            return true;
+        }
+    }
+    else
+    {
+        if (column_change == 0 &&
+            row_change == 1 &&
+            board->getPiece(newrow, newcol) == NULL)
+        {
+            return true;
+        }
+
+        if (rows == 1 &&
+            column_change == 0 &&
+            row_change == 2 &&
+            board->getPiece(2, cols) == NULL &&
+            board->getPiece(3, cols) == NULL)
+        {
+            return true;
+        }
+
+        if (abs(column_change) == 1 &&
+            row_change == 1 &&
+            board->getPiece(newrow, newcol) != NULL &&
+            board->getPiece(newrow, newcol)->getcolor() != color)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+string pawn::getsymbol()
+{
+    if (color == "white")
+    {
+        return "PAWN";
+    }
+
+    return "pawn";
+}
+
+rook::rook(string color, int rows, int cols)
+    : piece(color, rows, cols)
+{
+}
+bool rook::isvalid(int newrow, int newcol, board* board)
+{
+    if (newrow < 0 || newrow > 7 || newcol < 0 || newcol > 7)
+    {
+        throw out_of_range("Rook move outside board");
+    }
+    int row_change = newrow - rows;
+    int column_change = newcol - cols;
+
+    if (row_change == 0 || column_change == 0)
+    {
+        if (board->isPathClear(rows, cols, newrow, newcol))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+string rook::getsymbol()
+{
+    if (this->color == "white")
+    {
+        return "ROOK";
+    }
+    else
+    {
+        return "rook";
+    }
+}
+bishop::bishop(string color, int rows, int cols)
+    : piece(color, rows, cols)
+{
+}
+bool bishop::isvalid(int newrow, int newcol, board* board)
+{
+    if (newrow < 0 || newrow > 7 || newcol < 0 || newcol > 7)
+    {
+        throw out_of_range("Bishop move outside board");
+    }
+    int row_change = newrow - rows;
+    int column_change = newcol - cols;
+    if (abs(row_change) == abs(column_change))
+    {
+        if (board->isPathClear(rows, cols, newrow, newcol))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+string bishop::getsymbol()
+{
+    if (color == "white")
+    {
+        return "BISHOP";
+    }
+    return "bishop";
+}
+knight::knight(string color, int rows, int cols)
+    : piece(color, rows, cols)
+{
+}
+
+bool knight::isvalid(int newrow, int newcol, board* board)
+{
+    int row_change = abs(newrow - rows);
+    int column_change = abs(newcol - cols);
+
+    if ((row_change == 2 && column_change == 1) ||
+        (row_change == 1 && column_change == 2))
+    {
+        return true;
+    }
+
+    return false;
+}
+
+string knight::getsymbol()
+{
+    if (color == "white")
+    {
+        return "KNIGHT";
+    }
+
+    return "knight";
+}
+queen::queen(string color, int rows, int cols)
+    : piece(color, rows, cols)
+{
+}
+
+bool queen::isvalid(int newrow, int newcol, board* board)
+{
+    int row_change = newrow - rows;
+    int column_change = newcol - cols;
+
+    if (row_change == 0 ||
+        column_change == 0 ||
+        abs(row_change) == abs(column_change))
+    {
+        if (board->isPathClear(rows, cols, newrow, newcol))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+string queen::getsymbol()
+{
+    if (color == "white")
+    {
+        return "QUEEN";
+    }
+
+    return "queen";
+}
+
+king::king(string color, int rows, int cols)
+    : piece(color, rows, cols)
+{
+}
+
+bool king::isvalid(int newrow, int newcol, board* board)
+{
+    int row_change = abs(newrow - rows);
+    int column_change = abs(newcol - cols);
+
+    if (row_change <= 1 && column_change <= 1)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+string king::getsymbol()
+{
+    if (color == "white")
+    {
+        return "KING";
+    }
+
+    return "king";
+}
+board::board()
+{
+    selected_row = -1;
+    selected_column = -1;
+    piece_selected = false;
+    whiteturn = true;
+
+    for (int i = 0; i < 8; i++)
+    {
+        for (int j = 0; j < 8; j++)
+        {
+            chessboard[i][j] = NULL;
+        }
+    }
+}
+
+void board::initializeboard()
+{
+    for (int i = 0; i < 8; i++)
+    {
+        chessboard[1][i] = new pawn("black", 1, i);
+        chessboard[6][i] = new pawn("white", 6, i);
+    }
+
+    chessboard[0][0] = new rook("black", 0, 0);
+    chessboard[0][1] = new knight("black", 0, 1);
+    chessboard[0][2] = new bishop("black", 0, 2);
+    chessboard[0][3] = new queen("black", 0, 3);
+    chessboard[0][4] = new king("black", 0, 4);
+    chessboard[0][5] = new bishop("black", 0, 5);
+    chessboard[0][6] = new knight("black", 0, 6);
+    chessboard[0][7] = new rook("black", 0, 7);
+
+    chessboard[7][0] = new rook("white", 7, 0);
+    chessboard[7][1] = new knight("white", 7, 1);
+    chessboard[7][2] = new bishop("white", 7, 2);
+    chessboard[7][3] = new queen("white", 7, 3);
+    chessboard[7][4] = new king("white", 7, 4);
+    chessboard[7][5] = new bishop("white", 7, 5);
+    chessboard[7][6] = new knight("white", 7, 6);
+    chessboard[7][7] = new rook("white", 7, 7);
+}
+void board::drawboard()
+{
+    for (int i = 0; i < 8; i++)
+    {
+        for (int j = 0; j < 8; j++)
+        {
+            int x = j * 100;
+            int y = i * 100;
+
+            if ((i + j) % 2 == 0)
+            {
+                DrawRectangle(x, y, 100, 100, BEIGE);
+            }
+            else
+            {
+                DrawRectangle(x, y, 100, 100, DARKBROWN);
+            }
+
+            if (selected_row == i &&
+                selected_column == j)
+            {
+                DrawRectangleLines(x, y, 100, 100, RED);
+            }
+
+            if (chessboard[i][j] != NULL)
+            {
+                string symbol = chessboard[i][j]->getsymbol();
+
+                if (chessboard[i][j]->getcolor() == "white")
+                {
+                    DrawText(symbol.c_str(), x + 10, y + 35, 20, WHITE);
+                }
+                else
+                {
+                    DrawText(symbol.c_str(), x + 10, y + 35, 20, BLACK);
+                }
+            }
+        }
+    }
+}
+void board::handlemouseclick()
+{
+    if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+    {
+        int mousex = GetMouseX();
+        int mousey = GetMouseY();
+
+        int row = mousey / 100;
+        int col = mousex / 100;
+
+        try
+        {
+            if (row < 0 || row >= 8 || col < 0 || col >= 8)
+            {
+                throw out_of_range("Board index out of range");
+            }
+
+            if (!piece_selected)
+            {
+                if (chessboard[row][col] != NULL)
+                {
+                    if (whiteturn &&
+                        chessboard[row][col]->getcolor() == "white")
+                    {
+                        selected_row = row;
+                        selected_column = col;
+                        piece_selected = true;
+                    }
+                    else if (!whiteturn &&
+                        chessboard[row][col]->getcolor() == "black")
+                    {
+                        selected_row = row;
+                        selected_column = col;
+                        piece_selected = true;
+                    }
+                    else
+                    {
+                        throw invalid_argument("Wrong turn piece selected");
+                    }
+                }
+                else
+                {
+                    throw runtime_error("No piece selected");
+                }
+            }
+            else
+            {
+                piece* selectedPiece =
+                    chessboard[selected_row][selected_column];
+
+                if (selectedPiece != NULL)
+                {
+                    if (selectedPiece->isvalid(row, col, this))
+                    {
+                        if (chessboard[row][col] != NULL)
+                        {
+                            if (selectedPiece->getcolor() ==
+                                chessboard[row][col]->getcolor())
+                            {
+                                throw logic_error("Cannot capture same color");
+                            }
+                        }
+
+                        if (!wouldCauseCheck(selected_row,
+                            selected_column,
+                            row,
+                            col))
+                        {
+                            piece* temp = chessboard[row][col];
+
+                            if (temp != NULL)
+                            {
+                                delete temp;
+                            }
+
+                            chessboard[row][col] = selectedPiece;
+
+                            chessboard[selected_row][selected_column] = NULL;
+
+                            selectedPiece->setposition(row, col);
+
+                            whiteturn = !whiteturn;
+                        }
+                        else
+                        {
+                            throw runtime_error("Move causes check");
+                        }
+                    }
+                    else
+                    {
+                        throw invalid_argument("Invalid move");
+                    }
+                }
+
+                piece_selected = false;
+                selected_row = -1;
+                selected_column = -1;
+            }
+        }
+        catch (exception& e)
+        {
+            cout << e.what() << endl;
+
+            piece_selected = false;
+            selected_row = -1;
+            selected_column = -1;
+        }
+    }
+}
+bool board::ischeck(string color)
+{
+    int kingrow = -1;
+    int kingcol = -1;
+  
+
+    for (int i = 0; i < 8; i++)
+    {
+        for (int j = 0; j < 8; j++)
+        {
+            if (chessboard[i][j] != NULL)
+            {
+                if (chessboard[i][j]->getcolor() == color)
+                {
+                    if (chessboard[i][j]->getsymbol() == "KING" ||
+                        chessboard[i][j]->getsymbol() == "king")
+                    {
+                        kingrow = i;
+                        kingcol = j;
+                    }
+                }
+            }
+        }
+    }
+
+    for (int i = 0; i < 8; i++)
+    {
+        for (int j = 0; j < 8; j++)
+        {
+            if (chessboard[i][j] != NULL)
+            {
+                if (chessboard[i][j]->getcolor() != color)
+                {
+                    if (chessboard[i][j]->isvalid(kingrow, kingcol, this))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+
+    return false;
+}
+bool board::isCheckMate(string color)
+{
+    if (!ischeck(color))
+    {
+        return false;
+    }
+
+    for (int i = 0; i < 8; i++)
+    {
+        for (int j = 0; j < 8; j++)
+        {
+            if (chessboard[i][j] != NULL &&
+                chessboard[i][j]->getcolor() == color)
+            {
+                for (int r = 0; r < 8; r++)
+                {
+                    for (int c = 0; c < 8; c++)
+                    {
+                        if (r == i && c == j)
+                        {
+                            continue;
+                        }
+
+                        if (chessboard[r][c] != NULL)
+                        {
+                            if (chessboard[r][c]->getcolor() == color)
+                            {
+                                continue;
+                            }
+                        }
+
+                        if (chessboard[i][j]->isvalid(r, c, this))
+                        {
+                            if (!wouldCauseCheck(i, j, r, c))
+                            {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+
+
+bool board::isPathClear(int startRow, int startCol, int endRow, int endCol)
+{
+    int rowDirection = 0;
+    int colDirection = 0;
+
+    if (endRow > startRow)
+    {
+        rowDirection = 1;
+    }
+    else if (endRow < startRow)
+    {
+        rowDirection = -1;
+    }
+
+    if (endCol > startCol)
+    {
+        colDirection = 1;
+    }
+    else if (endCol < startCol)
+    {
+        colDirection = -1;
+    }
+
+    int currentRow = startRow + rowDirection;
+    int currentCol = startCol + colDirection;
+
+    while (currentRow != endRow || currentCol != endCol)
+    {
+        if (chessboard[currentRow][currentCol] != NULL)
+        {
+            return false;
+        }
+
+        currentRow += rowDirection;
+        currentCol += colDirection;
+    }
+
+    return true;
+}
+
+
+bool board::wouldCauseCheck(int oldRow,
+    int oldCol,
+    int newRow,
+    int newCol)
+{
+    piece* movingPiece = chessboard[oldRow][oldCol];
+
+    piece* capturedPiece = chessboard[newRow][newCol];
+
+    chessboard[newRow][newCol] = movingPiece;
+
+    chessboard[oldRow][oldCol] = NULL;
+
+    int originalRow = movingPiece->getrow();
+    int originalCol = movingPiece->getcol();
+
+    movingPiece->setposition(newRow, newCol);
+
+    bool check = ischeck(movingPiece->getcolor());
+
+    chessboard[oldRow][oldCol] = movingPiece;
+
+    chessboard[newRow][newCol] = capturedPiece;
+
+    movingPiece->setposition(originalRow, originalCol);
+
+    return check;
+}
+
+
+piece* board::getPiece(int i, int j)
+{
+    try
+    {
+        if (i < 0 || i >= 8 || j < 0 || j >= 8)
+        {
+            throw out_of_range("index pit of range");
+
+        }
+        return chessboard[i][j];
+    }
+    catch (exception& e)
+    {
+        cout << e.what() << endl;
+        return 0;
+
+    }
+    
+}
+
+game::game()
+{
+    currentTurn = "white";
+    gameOver = false;
+    winner = "";
+}
+
+void game::startGame()
+{
+    bool gameStarted = false;
+
+    Rectangle startButton = { 300, 500, 200, 60 };
+
+    b.initializeboard();
+
+    while (!WindowShouldClose())
+    {
+        BeginDrawing();
+
+        ClearBackground(BLACK);
+
+        if (!gameStarted)
+        {
+            DrawText("Chess Game", 240, 180, 50, WHITE);
+
+            DrawText("Project Members:", 260, 300, 30, GRAY);
+
+            DrawText("Sameer Arshad", 280, 360, 25, WHITE);  DrawText("Abdul Moeed", 285, 400, 25, WHITE);  DrawText("Rida Khalid", 300, 440, 25, WHITE);
+
+            DrawRectangle(300, 500, 200, 60, DARKBROWN);
+
+            DrawText("START", 345, 515, 30, WHITE);
+
+            if (CheckCollisionPointRec(GetMousePosition(),
+                startButton) &&
+                IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+            {
+                gameStarted = true;
+            }
+        }
+        else
+        {
+            b.drawboard();
+
+            if (!gameOver)
+            {
+                b.handlemouseclick();
+
+                if (b.isCheckMate("white"))
+                {
+                    gameOver = true;
+                    winner = "BLACK";
+                }
+
+                if (b.isCheckMate("black"))
+                {
+                    gameOver = true;
+                    winner = "WHITE";
+                }
+            }
+            else
+            {
+                DrawRectangle(80, 320, 650, 90, BLACK);
+
+                string text = winner + " WINS BY CHECKMATE";
+
+                DrawText(text.c_str(),
+                    100,
+                    345,
+                    35,
+                    GREEN);
+            }
+        }
+
+        EndDrawing();
+    }
+}
+void game::switchTurn()
+{
+    if (currentTurn == "white")
+    {
+        currentTurn = "black";
+    }
+    else
+    {
+        currentTurn = "white";
+    }
+}
+main file:
+#include<iostream>
+#include "raylib.h"
+#include "chess.h"
+using namespace std;
+
+int main()
+{
+
+	InitWindow(800, 800, "Chess Game");
+
+	game g;
+	g.startGame();
+	CloseWindow();
+
+	return 0;
+
+}
